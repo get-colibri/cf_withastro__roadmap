@@ -27,6 +27,7 @@ Adds support for live content collections, with a new type of loader that fetche
 
 Defining a live loader for a store API:
 
+
 ```ts
 // storeloader.ts
 import { type Product, loadStoreData } from "./lib/api.ts";
@@ -100,6 +101,7 @@ export function storeLoader({
 
 A new `src/live.config.ts` file is introduced that uses the same syntax as the `src/content.config.ts` file:
 
+
 ```ts
 // src/live.config.ts
 import { defineLiveCollection } from "astro:content";
@@ -114,6 +116,7 @@ export const collections = { products };
 ```
 
 The loader is accessed using new dedicated functions that make the runtime behavior explicit:
+
 
 ```astro
 ---
@@ -158,9 +161,8 @@ The API uses dedicated functions (`getLiveCollection` and `getLiveEntry`) to mak
 - loader-specific **query and filters**, which a loader can define and pass to the API
 - **type-safe** data and query options, defined by the loader as generic types
 - support for user-defined **Zod schemas**, executed at runtime, to validate or transform the data returned by the loader
-- support for **rendered content** via a `rendered` property that loaders can return, allowing use of the `render()` function and `<Content />` component
-- optional **integration with [route caching](https://github.com/withastro/roadmap/issues/1140)**, allowing loaders to define cache tags and expiry times associated with the data which are then available to the user
-
+- support for **rendered content** via a `rendered` property that loaders can return, allowing use of the `render()` function and `<Content></Content>` component
+- optional **integration with ****[route caching](https://github.com/withastro/roadmap/issues/1140)**, allowing loaders to define cache tags and expiry times associated with the data which are then available to the user
 # Non-Goals
 
 - server-side caching of the data. Instead it would integrate with the route cache and HTTP caches to cache the full page response, or individual loaders could implement their own API caching.
@@ -170,7 +172,6 @@ The API uses dedicated functions (`getLiveCollection` and `getLiveEntry`) to mak
 - schema functions with `SchemaContext`. Live collections only support schema objects, not schema functions that receive context like `({ image }) => z.object({...})`. This is because runtime data fetching cannot use build-time asset processing utilities.
 - updating the content layer data store. Live loaders return data directly and do not update the store.
 - support for existing loaders. They will have a different API. Developers could in theory use shared logic, but the loader API will be different
-
 # Detailed Design
 
 The user-facing API uses dedicated functions `getLiveCollection` and `getLiveEntry` to make it clear these are runtime operations that may fail and have different performance characteristics than regular content collections.
@@ -178,6 +179,7 @@ The user-facing API uses dedicated functions `getLiveCollection` and `getLiveEnt
 ## User-facing API
 
 The new functions are exported from `astro:content` alongside the existing functions:
+
 
 ```ts
 import {
@@ -189,6 +191,7 @@ import {
 ```
 
 These functions return a result object with either `data` or `error`, making error handling explicit and consistent:
+
 
 ```ts
 // Success case
@@ -218,6 +221,7 @@ const { entry: product, error } = await getLiveEntry(
 ## Loader API
 
 A live loader is an object with two methods: `loadCollection` and `loadEntry`. These methods should handle errors gracefully and return either data or an error object:
+
 
 ```ts
 // storeloader.ts
@@ -289,6 +293,7 @@ The `LiveLoader` type is a generic type that takes four parameters:
 
 These types will be used to type the `loadCollection` and `loadEntry` methods.
 
+
 ```ts
 // storeloader.ts
 import type { LiveLoader } from "astro/loaders";
@@ -336,6 +341,7 @@ export function storeLoader({
 ```
 
 The `LiveLoader` type is defined as follows:
+
 
 ```ts
 export interface LiveLoaderError {
@@ -434,6 +440,7 @@ Users will still be able to define a Zod schema inside `defineLiveCollection` to
 
 Unlike build-time content collections, live collections **do not support schema functions**. The schema must be a Zod schema object, not a function that receives the `image` helper:
 
+
 ```ts
 // Supported - Schema object
 const products = defineLiveCollection({
@@ -464,12 +471,13 @@ Live loaders should handle errors gracefully and return an object with an `error
 
 Astro provides built-in error classes for common live collection scenarios:
 
-- **`LiveCollectionError`**: Base error class for all live collection errors
-- **`LiveEntryNotFoundError`**: Returned when an entry cannot be found
-- **`LiveCollectionValidationError`**: Returned when data fails schema validation
-- **`LiveCollectionCacheHintError`**: Returned when cache hints are invalid
+- `LiveCollectionError`: Base error class for all live collection errors
+- `LiveEntryNotFoundError`: Returned when an entry cannot be found
+- `LiveCollectionValidationError`: Returned when data fails schema validation
+- `LiveCollectionCacheHintError`: Returned when cache hints are invalid
 
 All error classes have a static `is()` method for type-safe error checking:
+
 
 ```astro
 ---
@@ -494,6 +502,7 @@ if (error) {
 ### Error Handling Patterns
 
 Example error handling patterns:
+
 
 ```astro
 ---
@@ -526,9 +535,9 @@ const { entries, error } = await getLiveCollection("products");
 ---
 
 {error ? (
-  <ErrorMessage message={error.message} />
+  <ErrorMessage message={error.message}></ErrorMessage>
 ) : (
-  <ProductList products={entries} />
+  <ProductList products={entries}></ProductList>
 )}
 ```
 
@@ -544,6 +553,7 @@ Loader responses can include a `cacheHint` object that contains the following pr
 The loader does not define how these should be used, and the user is free to use them in any way they like.
 
 For example, a loader could return the following object for a collection:
+
 
 ```ts
 return {
@@ -562,6 +572,7 @@ This would allow the user to tag the response with the `products` and `clothes` 
 
 The loader can also provide a `cacheHint` object for an individual entry, allowing fine-grained cache control:
 
+
 ```ts
 return {
   id: filter.id,
@@ -574,6 +585,7 @@ return {
 ```
 
 When the user calls `getLiveCollection` or `getLiveEntry`, the response will include cache hints that can be used. This example shows how to apply cache tags and last modified time in the response headers:
+
 
 ```astro
 ---
@@ -593,12 +605,13 @@ if (cacheHint) {
   }
 }
 ---
-<Product product={product.data} />
+<Product product={product.data}></Product>
 ```
 
 ## Rendered Content
 
-Loaders can optionally return a `rendered` property containing HTML content. This allows entries to be rendered using the same `render()` function and `<Content />` component as build-time collections:
+Loaders can optionally return a `rendered` property containing HTML content. This allows entries to be rendered using the same `render()` function and `<Content></Content>` component as build-time collections:
+
 
 ```ts
 // articleloader.ts
@@ -628,6 +641,7 @@ export function articleLoader(config: { apiKey: string }): LiveLoader<Article> {
 
 The rendered content can then be used in pages:
 
+
 ```astro
 ---
 import { getLiveEntry, render } from "astro:content";
@@ -642,10 +656,10 @@ const { Content } = await render(entry);
 ---
 
 <h1>{entry.data.title}</h1>
-<Content />
+<Content></Content>
 ```
 
-If a loader does not return a `rendered` property, the `<Content />` component will render nothing.
+If a loader does not return a `rendered` property, the `<Content></Content>` component will render nothing.
 
 # Testing Strategy
 
@@ -663,22 +677,18 @@ Error handling tests will ensure that errors are properly propagated and that th
 - This is a new API for loader developers to learn, and existing loaders cannot be trivially converted. While the API and mental model are simpler than the existing content loaders, it is still a new API that will require some work for developers to implement.
 - Unlike the content layer APIs, there will not be any built-in loaders for this API, so it will be up to the community to implement them. There will be limited value to this feature until there are a number of loaders available.
 - The dedicated functions (`getLiveCollection`/`getLiveEntry`) make it clear that these are different operations, but developers need to learn when to use which functions.
-
 # Alternatives
 
 - **Do nothing**: For regularly-updated data they will need to use any APIs directly in the frontmatter. This is the current approach, and while it works, it is not ideal. It means that users need to implement their own loading logic. This tends to involve a lot of boilerplate, and there is no common API for accessing the data.
 - **Add support for updating the content layer data store at runtime**: This would allow users to update the data in the content layer data store, for example via a webhook. This would be significantly more complex and would require a lot of work to implement. It would also require users provision third-party database services to support this in a serverless environment.
 - **Use the same function names with different behavior**: This was the original proposal, but it could cause confusion about performance characteristics and error handling requirements. The dedicated functions make the runtime behavior explicit.
-
 # Adoption strategy
 
 - This would be released as an experimental feature, with a flag to enable it.
 - As live collections are defined in a new file, existing sites will not be affected by this change unless they add new collections that use it.
 - Clear documentation will highlight the differences between `getCollection`/`getEntry` and `getLiveCollection`/`getLiveEntry`.
 - Migration guides will help developers understand when to use each approach.
-
 # Unresolved Questions
 
 - The proposed **name of the file** is potentially confusing. While the name `live.config.ts` is analogous to the existing `content.config.ts` file, neither are really configuration files, and have more in common with actions or middleware files. Would it better to not use `config` in the name, or would that be confusing when compared to the existing file? Possible alternatives: `src/live.ts`, `src/live-content.ts`, `src/live-content.config.ts`, `src/content.live.ts`...
-
-- Whether to provide a **`renderMarkdown` helper function** in the loader context. While the `rendered` property is supported and loaders can return pre-rendered HTML, there's a question about whether Astro should provide a helper to render Markdown at runtime within loaders. The most likely approach would be to add a `renderMarkdown(content: string)` helper function to the loader context that uses a pre-configured instance of the renderer from the built-in `@astrojs/markdown-remark` package. This helper could also be added to existing content layer loaders, as users have requested it. However, there are concerns: (1) it may encourage performance-intensive operations in loaders, (2) it may be confusing that image processing is unsupported, (3) it would not support MDX, and it would likely not be possible to use the user's configured Markdown options as these would not be serializable. Overall, while it could be a useful convenience, it may introduce more complexity and potential for misuse than the benefits it provides.
+- Whether to provide a `renderMarkdown`** helper function** in the loader context. While the `rendered` property is supported and loaders can return pre-rendered HTML, there's a question about whether Astro should provide a helper to render Markdown at runtime within loaders. The most likely approach would be to add a `renderMarkdown(content: string)` helper function to the loader context that uses a pre-configured instance of the renderer from the built-in `@astrojs/markdown-remark` package. This helper could also be added to existing content layer loaders, as users have requested it. However, there are concerns: (1) it may encourage performance-intensive operations in loaders, (2) it may be confusing that image processing is unsupported, (3) it would not support MDX, and it would likely not be possible to use the user's configured Markdown options as these would not be serializable. Overall, while it could be a useful convenience, it may introduce more complexity and potential for misuse than the benefits it provides.
